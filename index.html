@@ -79,6 +79,9 @@
             <button class="library-tab" type="button" role="tab" data-library="fp-ts">
               <span class="tab-dot"></span>fp-ts
             </button>
+            <button id="copyCode" class="copy-button" type="button" title="Copy code" aria-label="Copy code">
+              Copy
+            </button>
           </div>
           <div class="editor-shell">
             <pre id="gutter" class="gutter" aria-hidden="true">1</pre>
@@ -99,7 +102,12 @@
         <section class="pane" aria-label="Result">
           <div class="pane-head">
             <div class="pane-title"><span>Result</span></div>
-            <span id="timing" class="timing"></span>
+            <div class="result-actions">
+              <span id="timing" class="timing"></span>
+              <button id="copyResult" class="copy-button" type="button" title="Copy result" aria-label="Copy result">
+                Copy
+              </button>
+            </div>
           </div>
           <div class="output">
             <pre id="result" class="result"></pre>

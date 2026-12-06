@@ -36,6 +36,8 @@ const statusDot = query<HTMLSpanElement>('#statusDot');
 const timingNode = query<HTMLSpanElement>('#timing');
 const exampleSelect = query<HTMLSelectElement>('#examples');
 const runButton = query<HTMLButtonElement>('#run');
+const copyCodeButton = query<HTMLButtonElement>('#copyCode');
+const copyResultButton = query<HTMLButtonElement>('#copyResult');
 const themeToggle = query<HTMLButtonElement>('#themeToggle');
 const libraryTabs = query<HTMLDivElement>('#libraryTabs');
 const historyButton = query<HTMLButtonElement>('#historyButton');
@@ -115,6 +117,15 @@ themeToggle.addEventListener('click', () => {
 
 runButton.addEventListener('click', () => {
   void runNow(true);
+});
+
+copyCodeButton.addEventListener('click', () => {
+  if (editor.value.trim().length === 0) return;
+  void copyToClipboard(editor.value, copyCodeButton);
+});
+
+copyResultButton.addEventListener('click', () => {
+  void copyToClipboard(resultNode.textContent ?? '', copyResultButton);
 });
 
 historyButton.addEventListener('click', openHistory);
@@ -581,6 +592,56 @@ function setStatus(kind: StatusKind, text: string): void {
 function formatDuration(duration: number): string {
   if (duration < 10) return `${duration.toFixed(2)} ms`;
   return `${Math.round(duration)} ms`;
+}
+
+async function copyToClipboard(text: string, button: HTMLButtonElement): Promise<void> {
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    copied = copyWithSelection(text);
+  }
+  flashCopyButton(button, copied);
+}
+
+function copyWithSelection(text: string): boolean {
+  const previousFocus = document.activeElement as HTMLElement | null;
+  const helper = document.createElement('textarea');
+  helper.value = text;
+  helper.setAttribute('readonly', '');
+  helper.style.position = 'fixed';
+  helper.style.opacity = '0';
+  document.body.append(helper);
+  helper.select();
+
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  }
+  helper.remove();
+  previousFocus?.focus();
+  return copied;
+}
+
+const copyTimers = new WeakMap<HTMLButtonElement, number>();
+
+function flashCopyButton(button: HTMLButtonElement, copied: boolean): void {
+  const previous = copyTimers.get(button);
+  if (previous !== undefined) window.clearTimeout(previous);
+
+  button.textContent = copied ? 'Copied' : 'Failed';
+  button.classList.toggle('is-copied', copied);
+  button.classList.toggle('is-error', !copied);
+
+  const timer = window.setTimeout(() => {
+    button.textContent = 'Copy';
+    button.classList.remove('is-copied', 'is-error');
+    copyTimers.delete(button);
+  }, 1200);
+  copyTimers.set(button, timer);
 }
 
 setStatus('idle', 'Ready');
