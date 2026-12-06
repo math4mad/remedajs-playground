@@ -378,8 +378,25 @@ function summarizeCode(code: string): string {
     .split('\n')
     .map((part) => part.trim())
     .filter((part) => part.length > 0 && !part.startsWith('//'));
-  const line = lines.find((part) => !/^(type|interface|import|export)\b/.test(part)) ?? lines[0];
-  return (line ?? code.trim()).slice(0, 90);
+
+  let typeDepth = 0;
+  for (const line of lines) {
+    if (typeDepth > 0) {
+      typeDepth += braceDelta(line);
+      continue;
+    }
+    if (/^(type|interface)\b/.test(line)) {
+      typeDepth = Math.max(0, braceDelta(line));
+      continue;
+    }
+    if (/^(import|export)\b/.test(line)) continue;
+    return line.slice(0, 90);
+  }
+  return (lines[0] ?? code.trim()).slice(0, 90);
+}
+
+function braceDelta(line: string): number {
+  return (line.match(/\{/g)?.length ?? 0) - (line.match(/\}/g)?.length ?? 0);
 }
 
 function formatHistoryTime(timestamp: number): string {
