@@ -7,7 +7,16 @@ import { inspect } from './inspect';
 const STORAGE_KEY = 'remeda-playground:code';
 const LIBRARY_KEY = 'remeda-playground:library';
 const THEME_KEY = 'remeda-playground:theme';
+const HISTORY_KEY = 'remeda-playground:history';
 const AUTO_RUN_DELAY = 350;
+const HISTORY_IDLE_DELAY = 2000;
+const HISTORY_LIMIT = 30;
+const historyTimeFormatter = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 
 function query<T extends Element>(selector: string): T {
   const node = document.querySelector<T>(selector);
@@ -29,15 +38,33 @@ const exampleSelect = query<HTMLSelectElement>('#examples');
 const runButton = query<HTMLButtonElement>('#run');
 const themeToggle = query<HTMLButtonElement>('#themeToggle');
 const libraryTabs = query<HTMLDivElement>('#libraryTabs');
+const historyButton = query<HTMLButtonElement>('#historyButton');
+const historyCount = query<HTMLSpanElement>('#historyCount');
+const historyOverlay = query<HTMLDivElement>('#historyOverlay');
+const historyBody = query<HTMLDivElement>('#historyBody');
+const historyClose = query<HTMLButtonElement>('#closeHistory');
+const historyClear = query<HTMLButtonElement>('#clearHistory');
 
 type StatusKind = 'idle' | 'running' | 'ok' | 'error';
 
+interface HistoryEntry {
+  code: string;
+  library: LibraryId;
+  createdAt: number;
+}
+
+type HistoryMap = Record<LibraryId, HistoryEntry[]>;
+
 let autoRunTimer: number | undefined;
+let historyIdleTimer: number | undefined;
+let lastSuccess: { code: string; library: LibraryId } | null = null;
 let runToken = 0;
 let activeLibrary: LibraryId = loadLibrary();
+const history = loadHistory();
 
 updateTabs();
 buildExampleOptions();
+updateHistoryCount();
 
 editor.value = loadCode(activeLibrary);
 syncGutter();
@@ -48,6 +75,7 @@ editor.addEventListener('input', () => {
   renderHighlight();
   persistCode();
   scheduleRun();
+  scheduleHistoryRecord();
 });
 
 editor.addEventListener('scroll', () => {
@@ -65,12 +93,13 @@ editor.addEventListener('keydown', (event) => {
     renderHighlight();
     persistCode();
     scheduleRun();
+    scheduleHistoryRecord();
     return;
   }
 
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
-    void runNow();
+    void runNow(true);
   }
 });
 
@@ -85,7 +114,35 @@ themeToggle.addEventListener('click', () => {
 });
 
 runButton.addEventListener('click', () => {
-  void runNow();
+  void runNow(true);
+});
+
+historyButton.addEventListener('click', openHistory);
+historyClose.addEventListener('click', closeHistory);
+historyOverlay.addEventListener('click', (event) => {
+  if (event.target === historyOverlay) closeHistory();
+});
+historyClear.addEventListener('click', () => {
+  if (!window.confirm('Clear all run history?')) return;
+  for (const library of libraries) history[library.id] = [];
+  saveHistory();
+  updateHistoryCount();
+  renderHistory();
+});
+
+historyBody.addEventListener('click', (event) => {
+  const item = (event.target as Element | null)?.closest<HTMLButtonElement>('.history-item');
+  if (!item) return;
+  const group = item.closest<HTMLElement>('.history-group');
+  const library = group?.dataset.library;
+  const index = Number(item.dataset.index);
+  if (!isLibraryId(library) || !Number.isInteger(index)) return;
+  const entry = history[library][index];
+  if (entry) loadHistoryEntry(entry);
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !historyOverlay.hidden) closeHistory();
 });
 
 libraryTabs.addEventListener('click', (event) => {
@@ -192,6 +249,165 @@ function persistCode(): void {
   }
 }
 
+function emptyHistory(): HistoryMap {
+  const map = {} as HistoryMap;
+  for (const library of libraries) map[library.id] = [];
+  return map;
+}
+
+function loadHistory(): HistoryMap {
+  const empty = emptyHistory();
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return empty;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return empty;
+
+    for (const library of libraries) {
+      const entries = (parsed as Record<string, unknown>)[library.id];
+      if (!Array.isArray(entries)) continue;
+      empty[library.id] = entries
+        .filter((entry): entry is HistoryEntry => {
+          if (!entry || typeof entry !== 'object') return false;
+          const candidate = entry as Partial<HistoryEntry>;
+          return typeof candidate.code === 'string' && typeof candidate.createdAt === 'number';
+        })
+        .slice(0, HISTORY_LIMIT)
+        .map((entry) => ({ code: entry.code, library: library.id, createdAt: entry.createdAt }));
+    }
+    return empty;
+  } catch {
+    return empty;
+  }
+}
+
+function saveHistory(): void {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  } catch {
+    // History still lives in memory for this session.
+  }
+}
+
+function recordHistoryEntry(library: LibraryId, code: string): void {
+  if (code.trim().length === 0) return;
+
+  const entries = history[library];
+  const existing = entries.findIndex((entry) => entry.code === code);
+  if (existing >= 0) entries.splice(existing, 1);
+  entries.unshift({ code, library, createdAt: Date.now() });
+  if (entries.length > HISTORY_LIMIT) entries.length = HISTORY_LIMIT;
+
+  saveHistory();
+  updateHistoryCount();
+  if (!historyOverlay.hidden) renderHistory();
+}
+
+function updateHistoryCount(): void {
+  const total = libraries.reduce((sum, library) => sum + history[library.id].length, 0);
+  historyCount.textContent = String(total);
+  historyCount.hidden = total === 0;
+}
+
+function openHistory(): void {
+  renderHistory();
+  historyOverlay.hidden = false;
+  historyClose.focus();
+}
+
+function closeHistory(): void {
+  historyOverlay.hidden = true;
+  historyButton.focus();
+}
+
+function renderHistory(): void {
+  historyBody.replaceChildren();
+  let total = 0;
+
+  for (const library of libraries) {
+    const entries = history[library.id];
+    total += entries.length;
+    if (entries.length === 0) continue;
+
+    const section = document.createElement('section');
+    section.className = 'history-group';
+    section.dataset.library = library.id;
+
+    const heading = document.createElement('h3');
+    const dot = document.createElement('span');
+    dot.className = 'tab-dot';
+    const name = document.createElement('span');
+    name.textContent = library.name;
+    const count = document.createElement('span');
+    count.className = 'history-group-count';
+    count.textContent = String(entries.length);
+    heading.append(dot, name, count);
+
+    const list = document.createElement('div');
+    entries.forEach((entry, index) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'history-item';
+      item.dataset.index = String(index);
+
+      const preview = document.createElement('code');
+      preview.textContent = summarizeCode(entry.code);
+
+      const time = document.createElement('time');
+      time.dateTime = new Date(entry.createdAt).toISOString();
+      time.textContent = formatHistoryTime(entry.createdAt);
+
+      item.append(preview, time);
+      list.append(item);
+    });
+
+    section.append(heading, list);
+    historyBody.append(section);
+  }
+
+  if (total === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'history-empty';
+    empty.textContent = 'Run a snippet with ⌘↵ or the Run button to build history.';
+    historyBody.append(empty);
+  }
+}
+
+function summarizeCode(code: string): string {
+  const lines = code
+    .split('\n')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0 && !part.startsWith('//'));
+  const line = lines.find((part) => !/^(type|interface|import|export)\b/.test(part)) ?? lines[0];
+  return (line ?? code.trim()).slice(0, 90);
+}
+
+function formatHistoryTime(timestamp: number): string {
+  return historyTimeFormatter.format(new Date(timestamp));
+}
+
+function loadHistoryEntry(entry: HistoryEntry): void {
+  if (entry.library !== activeLibrary) {
+    persistCode();
+    activeLibrary = entry.library;
+    try {
+      localStorage.setItem(LIBRARY_KEY, activeLibrary);
+    } catch {
+      // The tab still switches for this session.
+    }
+    updateTabs();
+    buildExampleOptions();
+  }
+
+  editor.value = entry.code;
+  syncGutter();
+  renderHighlight();
+  persistCode();
+  closeHistory();
+  editor.focus();
+  void runNow(true);
+}
+
 function syncGutter(): void {
   const lineCount = editor.value.split('\n').length;
   let text = '';
@@ -221,23 +437,51 @@ function scheduleRun(): void {
   }, AUTO_RUN_DELAY);
 }
 
-async function runNow(): Promise<void> {
+function scheduleHistoryRecord(): void {
+  cancelHistoryRecord();
+  historyIdleTimer = window.setTimeout(() => {
+    historyIdleTimer = undefined;
+    if (!lastSuccess) return;
+    if (lastSuccess.library !== activeLibrary) return;
+    if (lastSuccess.code !== editor.value) return;
+    recordHistoryEntry(activeLibrary, editor.value);
+  }, HISTORY_IDLE_DELAY);
+}
+
+function cancelHistoryRecord(): void {
+  if (historyIdleTimer !== undefined) {
+    window.clearTimeout(historyIdleTimer);
+    historyIdleTimer = undefined;
+  }
+}
+
+async function runNow(recordHistory = false): Promise<void> {
   if (autoRunTimer !== undefined) {
     window.clearTimeout(autoRunTimer);
     autoRunTimer = undefined;
   }
 
   const token = ++runToken;
+  const source = editor.value;
+  const library = activeLibrary;
   runButton.disabled = true;
   setStatus('running', 'Running…');
 
-  const result = await runCode(editor.value);
+  const result = await runCode(source);
   if (token !== runToken) return;
 
   if (result.ok) {
     renderResult(result);
     setStatus('ok', `Ran in ${formatDuration(result.duration)}`);
+    lastSuccess = { code: source, library };
+    if (recordHistory) {
+      cancelHistoryRecord();
+      recordHistoryEntry(library, source);
+    } else {
+      scheduleHistoryRecord();
+    }
   } else {
+    lastSuccess = null;
     renderError(result);
     setStatus('error', 'Error');
   }
