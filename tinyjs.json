@@ -1,0 +1,15 @@
+{
+  "$schema": "https://tinyjs.app/schema/tinyjs.schema.json",
+  "name": "remedajs-playground",
+  "title": "Remeda Playground",
+  "size": "1180x760",
+  "id": "com.example.remedajs-playground",
+  "version": "0.1.0",
+  "backend": "backend/main.ts",
+  "frontend": {
+    "build": "npm run build",
+    "dist": "dist",
+    "dev": "npm run dev",
+    "devUrl": "http://127.0.0.1:5173"
+  }
+}

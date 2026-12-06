@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Remeda Playground</title>
+    <script>
+      try {
+        const stored = localStorage.getItem('remeda-playground:theme');
+        const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+        document.documentElement.dataset.theme =
+          stored === 'light' || stored === 'dark' ? stored : prefersLight ? 'light' : 'dark';
+      } catch {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">R</div>
+          <div class="brand-text">
+            <h1>Remeda Playground</h1>
+            <p>Remeda · Ramda · fp-ts — TypeScript-ready REPL</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button
+            id="themeToggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Toggle light and dark theme"
+            title="Toggle light / dark theme"
+          >
+            <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41" />
+            </svg>
+            <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+              <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z" />
+            </svg>
+          </button>
+          <nav class="topnav" aria-label="Links">
+            <a href="https://remedajs.com/docs" target="_blank" rel="noreferrer">Docs</a>
+            <a href="https://remedajs.com" target="_blank" rel="noreferrer">remedajs.com</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="pane" aria-label="Code editor">
+          <div class="pane-head">
+            <div class="pane-title">
+              <span>Code</span>
+              <span class="live-badge">auto-run</span>
+            </div>
+            <div class="pane-actions">
+              <select id="examples" aria-label="Load an example">
+                <option value="">Examples…</option>
+              </select>
+              <button id="run" class="run-button" type="button" title="Run (⌘↵)">
+                Run <kbd>⌘↵</kbd>
+              </button>
+            </div>
+          </div>
+          <div id="libraryTabs" class="library-tabs" role="tablist" aria-label="Library">
+            <button class="library-tab" type="button" role="tab" data-library="remeda">
+              <span class="tab-dot"></span>Remeda
+            </button>
+            <button class="library-tab" type="button" role="tab" data-library="ramda">
+              <span class="tab-dot"></span>Ramda
+            </button>
+            <button class="library-tab" type="button" role="tab" data-library="fp-ts">
+              <span class="tab-dot"></span>fp-ts
+            </button>
+          </div>
+          <div class="editor-shell">
+            <pre id="gutter" class="gutter" aria-hidden="true">1</pre>
+            <div class="editor-area">
+              <pre id="highlight" class="highlight" aria-hidden="true"></pre>
+              <textarea
+                id="editor"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                aria-label="Code editor"
+              ></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="pane" aria-label="Result">
+          <div class="pane-head">
+            <div class="pane-title"><span>Result</span></div>
+            <span id="timing" class="timing"></span>
+          </div>
+          <div class="output">
+            <pre id="result" class="result"></pre>
+            <div id="resultDetails" class="result-details"></div>
+            <section id="logsSection" class="console" hidden>
+              <h2>Console</h2>
+              <div id="logs" class="logs"></div>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <footer class="statusbar">
+        <span class="status">
+          <span id="statusDot" class="status-dot" data-kind="idle"></span>
+          <span id="status">Ready</span>
+        </span>
+        <span class="status-hint">
+          <code>R</code> Remeda · <code>Ramda</code> · <code>fp</code> ·
+          <kbd>⌘</kbd><kbd>↵</kbd> to run
+        </span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
