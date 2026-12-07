@@ -80,10 +80,10 @@ function emit(level: LogLevel, args: unknown[]): void {
  * Runs a snippet and reports its value, console output and duration.
  *
  * Snippets are first TypeScript-stripped (type annotations are erased, not
- * checked), then compiled as a single expression (parenthesised, so object
- * literals work). If that fails to parse, the code is treated as a script and
- * its completion value is used, mirroring how browser consoles evaluate input.
- * The expression path supports top-level `await`; the script fallback does not.
+ * checked), then evaluated through three paths: a single parenthesised
+ * expression (supports object literals and `await`), a classic script whose
+ * completion value is returned (mirrors browser consoles), and finally an
+ * async function body so multi-statement snippets can use top-level `await`.
  */
 export async function runCode(source: string): Promise<RunResult> {
   const logs: LogEntry[] = [];
@@ -121,22 +121,44 @@ async function evaluate(source: string): Promise<unknown> {
 
   const javascript = stripTypes(code);
 
-  let expression: (...args: unknown[]) => Promise<unknown>;
-  try {
-    expression = new AsyncFunction(`"use strict";\nreturn (\n${javascript}\n);`);
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-    return evaluateStatements(javascript);
+  // 1. Single-expression path: object literals and awaits in one expression.
+  const expression = compile(`"use strict";\nreturn (\n${javascript}\n);`);
+  if (expression) return expression();
+
+  // 2. Multi-statement path, evaluated as an async function body so top-level
+  //    `await` works and declarations stay scoped between runs. The final
+  //    expression is returned, mirroring the console's completion value.
+  const trailing = lastExpressionLine(javascript);
+  if (trailing) {
+    const withReturn = compile(`"use strict";\n${javascript}\nreturn (\n${trailing}\n);`);
+    if (withReturn) return withReturn();
   }
 
-  return expression();
+  // 3. Statements only (nothing to report as a value).
+  const body = new AsyncFunction(`"use strict";\n${javascript}`);
+  return (body as () => Promise<unknown>)();
 }
 
 /**
- * Fallback for multi-statement snippets. Indirect eval runs in global scope
- * (so `R` is visible) and returns the completion value of the script.
+ * Compiles an async function body, returning null when it is not valid syntax.
+ * Compilation never executes the snippet, so callers can probe freely.
  */
-function evaluateStatements(code: string): unknown {
-  const indirectEval = eval;
-  return indirectEval(code);
+function compile(body: string): (() => Promise<unknown>) | null {
+  try {
+    return new AsyncFunction(body) as () => Promise<unknown>;
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
+/** Returns the last non-empty, non-comment line, without a trailing semicolon. */
+function lastExpressionLine(code: string): string | null {
+  const lines = code.split('\n');
+  for (let index = lines.length - 1; index >= 0; index -= 1) {
+    const line = lines[index].trim();
+    if (line.length === 0 || line.startsWith('//')) continue;
+    return line.replace(/;\s*$/, '');
+  }
+  return null;
 }
