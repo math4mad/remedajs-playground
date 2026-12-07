@@ -1,4 +1,4 @@
-export type LibraryId = 'remeda' | 'ramda' | 'fp-ts';
+export type LibraryId = 'remeda' | 'ramda' | 'Fp-TS';
 
 export interface Example {
   id: string;
@@ -218,10 +218,10 @@ Ramda.pipe(
 slugify('Functional Programming With Ramda')`,
   },
   {
-    id: 'fp-ts',
-    name: 'fp-ts (Option & Array)',
-    library: 'fp-ts',
-    code: `// fp-ts modules live under \`fp\`: fp.A (Array), fp.O (Option),
+    id: 'Fp-TS',
+    name: 'Fp-TS (Option & Array)',
+    library: 'Fp-TS',
+    code: `// Fp-TS modules live under \`fp\`: fp.A (Array), fp.O (Option),
 // fp.E (Either), fp.T (Task), plus fp.pipe and fp.flow.
 
 const double = (n) => n * 2;
@@ -243,9 +243,9 @@ const ratio = fp.pipe(
 ({ total, ratio })`,
   },
   {
-    id: 'fp-ts-either',
+    id: 'Fp-TS-either',
     name: 'Validation with Either',
-    library: 'fp-ts',
+    library: 'Fp-TS',
     code: `// Either carries the failure instead of throwing.
 const parseAge = (raw) => {
   const age = Number(raw);
@@ -260,9 +260,9 @@ const parseAge = (raw) => {
 })`,
   },
   {
-    id: 'fp-ts-option',
+    id: 'Fp-TS-option',
     name: 'Safe lookup with Option',
-    library: 'fp-ts',
+    library: 'Fp-TS',
     code: `// Option models a value that may be missing — no null checks.
 const users = [
   { name: 'Ada', age: 36 },
@@ -281,9 +281,9 @@ const findAge = (name) =>
 })`,
   },
   {
-    id: 'fp-ts-task',
+    id: 'Fp-TS-task',
     name: 'Lazy async with Task',
-    library: 'fp-ts',
+    library: 'Fp-TS',
     code: `// Task is a lazy async computation: nothing runs until invoked.
 const delayedValue = (value) =>
   fp.pipe(
@@ -305,7 +305,7 @@ export interface Library {
 export const libraries: Library[] = [
   { id: 'remeda', name: 'Remeda', defaultCode: examples[0].code },
   { id: 'ramda', name: 'Ramda', defaultCode: byId('ramda') },
-  { id: 'fp-ts', name: 'fp-ts', defaultCode: byId('fp-ts') },
+  { id: 'Fp-TS', name: 'Fp-TS', defaultCode: byId('Fp-TS') },
 ];
 
 function byId(id: string): string {

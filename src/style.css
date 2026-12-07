@@ -248,6 +248,78 @@ body {
   display: block;
 }
 
+/* ---------- View tabs ---------- */
+
+.view-tabs {
+  display: flex;
+  gap: 4px;
+  margin-right: 6px;
+}
+
+.view-tab {
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 500 12.5px var(--sans);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.view-tab:hover {
+  background: var(--control-bg);
+  color: var(--text);
+}
+
+.view-tab[aria-selected='true'] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.view-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---------- Playground language tabs ---------- */
+
+.lang-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--control-bg);
+}
+
+.lang-tab {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 11px var(--sans);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.lang-tab:hover {
+  color: var(--text);
+}
+
+.lang-tab[aria-selected='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.lang-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* ---------- Workspace ---------- */
 
 .workspace {
@@ -257,6 +329,11 @@ body {
   gap: 14px;
   min-height: 0;
   padding: 0 22px 12px;
+}
+
+/* `display: grid` would otherwise override the hidden attribute. */
+.workspace[hidden] {
+  display: none;
 }
 
 .pane {
@@ -334,7 +411,7 @@ body {
   background: rgba(244, 114, 182, 0.1);
 }
 
-.library-tab[data-library='fp-ts'][aria-selected='true'] {
+.library-tab[data-library='Fp-TS'][aria-selected='true'] {
   border-color: rgba(96, 165, 250, 0.35);
   background: rgba(96, 165, 250, 0.1);
 }
@@ -359,7 +436,7 @@ body {
   background: #f472b6;
 }
 
-.library-tab[data-library='fp-ts'] .tab-dot {
+.library-tab[data-library='Fp-TS'] .tab-dot {
   background: #60a5fa;
 }
 
@@ -666,7 +743,7 @@ select:focus-visible,
   background: #f472b6;
 }
 
-.history-group[data-library='fp-ts'] .tab-dot {
+.history-group[data-library='Fp-TS'] .tab-dot {
   background: #60a5fa;
 }
 

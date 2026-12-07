@@ -1,13 +1,13 @@
 # Remeda Playground
 
-一个可实时运行的函数式编程 Playground，支持 [Remeda](https://remedajs.com/)、[Ramda](https://ramdajs.com/) 和 [fp-ts](https://gcanti.github.io/fp-ts/)，同时提供浏览器静态版本与 tinyjs 打包的 macOS 桌面应用。
+一个可实时运行的函数式编程 Playground，支持 [Remeda](https://remedajs.com/)、[Ramda](https://ramdajs.com/) 和 [Fp-TS](https://gcanti.github.io/fp-ts/)，同时提供浏览器静态版本与 tinyjs 打包的 macOS 桌面应用。
 
 - 在线版：<https://math4mad.github.io/remedajs-playground/>
 - 桌面版：`npm run app` 生成 `dist/Remeda Playground.app`
 
 ## 功能
 
-- **三个库独立工作区**：Remeda / Ramda / fp-ts 三个 Tab，各自保存代码、示例与历史记录
+- **三个库独立工作区**：Remeda / Ramda / Fp-TS 三个 Tab，各自保存代码、示例与历史记录
 - **实时运行**：停止输入约 350ms 后自动执行，也可点击 Run 或按 `⌘↵` / `Ctrl+Enter` 立即运行
 - **TypeScript 支持**：可直接写类型注解、`interface`、`type` 与泛型，运行前由 Sucrase 擦除类型
 - **代码高亮**：Prism 语法高亮、行号、Tab 缩进、滚动同步
@@ -97,7 +97,7 @@ R.map(users, R.prop('name'));
 ## 技术栈
 
 - Vite + TypeScript
-- Remeda、Ramda、fp-ts
+- Remeda、Ramda、Fp-TS
 - Prism.js 代码高亮
 - Sucrase 类型擦除
 - tinyjs（txiki.js + 原生 WebView）打包桌面应用

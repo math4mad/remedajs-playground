@@ -3,11 +3,13 @@ import Prism from 'prismjs';
 import { examples, libraries, type LibraryId } from './examples';
 import { runCode, type LogEntry, type RunResult } from './evaluate';
 import { inspect } from './inspect';
+import { initPlayground } from './playground';
 
 const STORAGE_KEY = 'remeda-playground:code';
 const LIBRARY_KEY = 'remeda-playground:library';
 const THEME_KEY = 'remeda-playground:theme';
 const HISTORY_KEY = 'remeda-playground:history';
+const VIEW_KEY = 'remeda-playground:view';
 const AUTO_RUN_DELAY = 350;
 const HISTORY_IDLE_DELAY = 2000;
 const HISTORY_LIMIT = 30;
@@ -46,6 +48,9 @@ const historyOverlay = query<HTMLDivElement>('#historyOverlay');
 const historyBody = query<HTMLDivElement>('#historyBody');
 const historyClose = query<HTMLButtonElement>('#closeHistory');
 const historyClear = query<HTMLButtonElement>('#clearHistory');
+const viewTabs = query<HTMLDivElement>('#viewTabs');
+const replView = query<HTMLElement>('#replView');
+const playgroundView = query<HTMLElement>('#playgroundView');
 
 type StatusKind = 'idle' | 'running' | 'ok' | 'error';
 
@@ -156,6 +161,43 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !historyOverlay.hidden) closeHistory();
 });
 
+viewTabs.addEventListener('click', (event) => {
+  const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-view]');
+  if (!button?.dataset.view) return;
+  selectView(button.dataset.view === 'playground' ? 'playground' : 'repl');
+});
+
+/**
+ * Switches between the library REPL and the standalone Playground view.
+ * The inactive view is hidden (not destroyed), so both keep their state.
+ */
+function selectView(next: 'repl' | 'playground'): void {
+  const replActive = next === 'repl';
+  replView.hidden = !replActive;
+  playgroundView.hidden = replActive;
+  for (const tab of viewTabs.querySelectorAll<HTMLButtonElement>('[data-view]')) {
+    tab.setAttribute('aria-selected', String(tab.dataset.view === next));
+  }
+  try {
+    localStorage.setItem(VIEW_KEY, next);
+  } catch {
+    // The view still switches for this session.
+  }
+  if (replActive) {
+    editor.focus();
+  } else {
+    document.querySelector<HTMLTextAreaElement>('#pgEditor')?.focus();
+  }
+}
+
+function loadView(): 'repl' | 'playground' {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'playground' ? 'playground' : 'repl';
+  } catch {
+    return 'repl';
+  }
+}
+
 libraryTabs.addEventListener('click', (event) => {
   const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-library]');
   if (!button) return;
@@ -246,6 +288,11 @@ function loadCode(library: LibraryId): string {
       const legacy = localStorage.getItem(STORAGE_KEY);
       if (legacy !== null) return legacy;
     }
+    // Code saved before the Fp-TS rename lived under the old id.
+    if (library === 'Fp-TS') {
+      const legacy = localStorage.getItem(`${STORAGE_KEY}:fp-ts`);
+      if (legacy !== null) return legacy;
+    }
   } catch {
     // Storage can be unavailable; use the starter snippet.
   }
@@ -275,7 +322,11 @@ function loadHistory(): HistoryMap {
     if (!parsed || typeof parsed !== 'object') return empty;
 
     for (const library of libraries) {
-      const entries = (parsed as Record<string, unknown>)[library.id];
+      // History saved before the Fp-TS rename was keyed by the old id.
+      const rawEntries =
+        (parsed as Record<string, unknown>)[library.id] ??
+        (library.id === 'Fp-TS' ? (parsed as Record<string, unknown>)['fp-ts'] : undefined);
+      const entries = rawEntries;
       if (!Array.isArray(entries)) continue;
       empty[library.id] = entries
         .filter((entry): entry is HistoryEntry => {
@@ -645,5 +696,7 @@ function flashCopyButton(button: HTMLButtonElement, copied: boolean): void {
 }
 
 setStatus('idle', 'Ready');
-editor.focus();
+initPlayground();
+selectView(loadView());
+if (loadView() === 'repl') editor.focus();
 void runNow();

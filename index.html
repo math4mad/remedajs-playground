@@ -24,10 +24,30 @@
           <div class="brand-mark" aria-hidden="true">R</div>
           <div class="brand-text">
             <h1>Remeda Playground</h1>
-            <p>Remeda · Ramda · fp-ts — TypeScript-ready REPL</p>
+            <p>Remeda · Ramda · Fp-TS — TypeScript-ready REPL</p>
           </div>
         </div>
         <div class="topbar-actions">
+          <nav id="viewTabs" class="view-tabs" role="tablist" aria-label="View">
+            <button
+              class="view-tab"
+              type="button"
+              role="tab"
+              data-view="repl"
+              aria-selected="true"
+            >
+              Library REPL
+            </button>
+            <button
+              class="view-tab"
+              type="button"
+              role="tab"
+              data-view="playground"
+              aria-selected="false"
+            >
+              Playground
+            </button>
+          </nav>
           <button
             id="themeToggle"
             class="theme-toggle"
@@ -50,7 +70,7 @@
         </div>
       </header>
 
-      <main class="workspace">
+      <main id="replView" class="workspace" role="tabpanel" aria-label="Library REPL">
         <section class="pane" aria-label="Code editor">
           <div class="pane-head">
             <div class="pane-title">
@@ -76,8 +96,8 @@
             <button class="library-tab" type="button" role="tab" data-library="ramda">
               <span class="tab-dot"></span>Ramda
             </button>
-            <button class="library-tab" type="button" role="tab" data-library="fp-ts">
-              <span class="tab-dot"></span>fp-ts
+            <button class="library-tab" type="button" role="tab" data-library="Fp-TS">
+              <span class="tab-dot"></span>Fp-TS
             </button>
             <button id="copyCode" class="copy-button" type="button" title="Copy code" aria-label="Copy code">
               Copy
@@ -115,6 +135,63 @@
             <section id="logsSection" class="console" hidden>
               <h2>Console</h2>
               <div id="logs" class="logs"></div>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <main id="playgroundView" class="workspace" role="tabpanel" aria-label="JavaScript / TypeScript Playground" hidden>
+        <section class="pane" aria-label="Playground code editor">
+          <div class="pane-head">
+            <div class="pane-title">
+              <span>Playground</span>
+              <span class="live-badge">auto-run</span>
+            </div>
+            <div class="pane-actions">
+              <div id="pgLanguageTabs" class="lang-tabs" role="tablist" aria-label="Language">
+                <button class="lang-tab" type="button" role="tab" data-lang="javascript" aria-selected="true">JS</button>
+                <button class="lang-tab" type="button" role="tab" data-lang="typescript" aria-selected="false">TS</button>
+              </div>
+              <select id="pgExamples" aria-label="Load a playground example">
+                <option value="">Examples…</option>
+              </select>
+              <button id="pgRun" class="run-button" type="button" title="Run (⌘↵)">
+                Run <kbd>⌘↵</kbd>
+              </button>
+            </div>
+          </div>
+          <div class="editor-shell">
+            <pre id="pgGutter" class="gutter" aria-hidden="true">1</pre>
+            <div class="editor-area">
+              <pre id="pgHighlight" class="highlight" aria-hidden="true"></pre>
+              <textarea
+                id="pgEditor"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                aria-label="Playground code editor"
+              ></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section class="pane" aria-label="Playground result">
+          <div class="pane-head">
+            <div class="pane-title"><span>Result</span></div>
+            <div class="result-actions">
+              <span id="pgTiming" class="timing"></span>
+              <button id="pgCopyResult" class="copy-button" type="button" title="Copy result" aria-label="Copy result">
+                Copy
+              </button>
+            </div>
+          </div>
+          <div class="output">
+            <pre id="pgResult" class="result"></pre>
+            <div id="pgResultDetails" class="result-details"></div>
+            <section id="pgLogsSection" class="console" hidden>
+              <h2>Console</h2>
+              <div id="pgLogs" class="logs"></div>
             </section>
           </div>
         </section>

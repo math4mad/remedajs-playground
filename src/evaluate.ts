@@ -106,7 +106,7 @@ export async function runCode(source: string): Promise<RunResult> {
 /**
  * Erases TypeScript-only syntax so snippets can use annotations, generics and
  * interfaces. Types are stripped, not checked — runtime validation is still up
- * to the snippet (or to fp-ts / Remeda helpers).
+ * to the snippet (or to Fp-TS / Remeda helpers).
  */
 function stripTypes(source: string): string {
   return transform(source, {
