@@ -2,6 +2,7 @@ import Prism from 'prismjs';
 import 'prismjs/components/prism-typescript';
 import { runCode, type LogEntry, type RunResult } from './evaluate';
 import { inspect } from './inspect';
+import { attachCodeIntelligence } from './autocomplete';
 
 const AUTO_RUN_DELAY = 350;
 const LANG_KEY = 'remeda-playground:playground-lang';
@@ -281,6 +282,8 @@ export function initPlayground(): void {
   copyResultButton.addEventListener('click', () => {
     void copyResult();
   });
+
+  attachCodeIntelligence(editor);
 
   // Match the REPL behaviour: evaluate the restored snippet once on load.
   void runNow();

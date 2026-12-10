@@ -862,6 +862,58 @@ select:focus-visible,
   background: var(--selection);
 }
 
+/* ---------- Code completion ---------- */
+
+.code-complete {
+  position: absolute;
+  z-index: 4;
+  min-width: 190px;
+  max-width: 320px;
+  max-height: 232px;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+}
+
+.code-complete[hidden] {
+  display: none;
+}
+
+.code-complete-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font: 12px/1.5 var(--mono);
+  cursor: pointer;
+}
+
+.code-complete-item:hover,
+.code-complete-item.is-active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.code-complete-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-complete-kind {
+  flex: none;
+  color: var(--text-faint);
+  font: 9.5px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 /* Prism token colours, driven by the active theme's CSS variables. */
 
 .token.comment,

@@ -4,6 +4,7 @@ import { examples, libraries, type LibraryId } from './examples';
 import { runCode, type LogEntry, type RunResult } from './evaluate';
 import { inspect } from './inspect';
 import { initPlayground } from './playground';
+import { attachCodeIntelligence } from './autocomplete';
 
 const STORAGE_KEY = 'remeda-playground:code';
 const LIBRARY_KEY = 'remeda-playground:library';
@@ -697,6 +698,7 @@ function flashCopyButton(button: HTMLButtonElement, copied: boolean): void {
 
 setStatus('idle', 'Ready');
 initPlayground();
+attachCodeIntelligence(editor);
 selectView(loadView());
 if (loadView() === 'repl') editor.focus();
 void runNow();
