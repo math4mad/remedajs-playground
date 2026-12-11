@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "dev": "vite --host 127.0.0.1 --port 5190 --strictPort",
     "build": "tsc && vite build --base=./",
-    "preview": "vite preview",
+    "preview": "vite preview --port 4190 --strictPort",
     "app": "sh scripts/build-app.sh"
   },
   "devDependencies": {

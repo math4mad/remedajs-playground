@@ -3,6 +3,7 @@ import 'prismjs/components/prism-typescript';
 import { runCode, type LogEntry, type RunResult } from './evaluate';
 import { inspect } from './inspect';
 import { attachCodeIntelligence } from './autocomplete';
+import { attachAssistant } from './assistant';
 
 const AUTO_RUN_DELAY = 350;
 const LANG_KEY = 'remeda-playground:playground-lang';
@@ -284,6 +285,16 @@ export function initPlayground(): void {
   });
 
   attachCodeIntelligence(editor);
+
+  const view = document.querySelector<HTMLElement>('#playgroundView');
+  const codePane = view?.querySelector<HTMLElement>('.pane');
+  if (codePane) {
+    attachAssistant({
+      editor,
+      codePane,
+      getContext: () => ({ tab: activeLang, language: activeLang }),
+    });
+  }
 
   // Match the REPL behaviour: evaluate the restored snippet once on load.
   void runNow();

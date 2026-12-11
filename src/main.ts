@@ -700,5 +700,47 @@ setStatus('idle', 'Ready');
 initPlayground();
 attachCodeIntelligence(editor);
 selectView(loadView());
+setupEdgeDock();
 if (loadView() === 'repl') editor.focus();
 void runNow();
+
+/** Attaches a click-to-activate edge dock that stays on screen edges and shows when fullscreen. */
+function setupEdgeDock(): void {
+  const dock = document.getElementById('edge-dock') as HTMLDivElement | null;
+  if (!dock) return;
+
+  dock.hidden = true;
+
+  // 默认打开为全屏显示
+  tiny.win.getState?.().then(state => {
+    if (!state?.fullscreen) {
+      tiny.win.setFullscreen(true);
+      dock.hidden = false;
+      dock.classList.add('show');
+    }
+  });
+
+  /** Click-to-activate: toggle fullscreen when the edge dock is clicked. */
+  dock.addEventListener('click', () => {
+    tiny.win.getState?.().then(state => {
+      const isFullscreen = state?.fullscreen ?? false;
+      tiny.win.setFullscreen(!isFullscreen);
+      dock.classList.toggle('show');
+    });
+  });
+
+  const updateVisibility = () => {
+    tiny.win.getState?.().then(state => {
+      if (state) {
+        dock.hidden = !state.fullscreen;
+        dock.classList.toggle('show', state.fullscreen);
+      }
+    });
+  };
+
+  updateVisibility();
+
+  tiny.win.onState?.(() => {
+    updateVisibility();
+  });
+}
